@@ -1,0 +1,110 @@
+# logops Shell 与 Docker 日志分析服务
+
+本项目将访问日志分析、报表展示、容器部署和巡检串成一个可重复执行的流程。运行时只使用 Bash、常见 Linux 工具、Docker 与 Compose；网页不依赖在线脚本或服务。
+
+## 环境与启动
+
+完整部署环境为 Ubuntu 22.04、Docker 24、Compose v2。Windows 10/11 使用 WSL 2 的 Ubuntu，或在 Linux 虚拟机中运行；macOS 可以运行本地分析，完整 Linux 巡检请在虚拟机中运行。安装 Docker 的官方说明：https://docs.docker.com/engine/install/ubuntu/ 。首次构建需要预先准备 nginx:1.28-alpine 基础镜像；断网答辩前提前构建镜像。项目同时兼容该基础镜像提供的 arm64 与 amd64 平台，Windows 尚需实机验证。
+
+在本目录运行：
+
+```bash
+bash ./init.sh
+bash ./deploy.sh
+bash ./check.sh
+```
+
+如果当前用户没有 Docker 权限，先运行 `sudo -v`；脚本会在普通 Docker 不可用时使用已授权的 `sudo -n docker`。本项目不自动将用户加入 docker 组。Docker 未安装时，`init.sh` 明确报错；仅做分析可运行 `bash init.sh --local` 与 `bash run.sh`。
+
+默认访问地址为 `http://服务器IP:8080/`，实际端口读取 `.env` 中的 WEB_PORT。可下载 `/reports/report.md` 和 `/reports/summary.csv`，健康检查为 `/healthz`。页面直接读取 CSV 展示六类统计结果。
+
+Windows 环境准备参见 START-HERE.txt。已有 WSL 与 Docker 后，可执行：
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\run-windows.ps1 -Action Deploy
+```
+
+也可双击 `deploy-windows.cmd`。默认 WSL 发行版为 Ubuntu-22.04，可用 `-Distro` 改名。`run-windows.cmd` 保留为本地分析入口。
+
+## 脚本与配置
+
+| 文件 | 用途 |
+| --- | --- |
+| init.sh | 检查依赖、创建目录、生成随机密码，已有 .env 不覆盖 |
+| analyze.sh | 接收 --log、--top、--out，生成 Markdown 与 CSV |
+| deploy.sh | 构建镜像、启动、等待 healthy、生成报表；失败回滚 |
+| check.sh | 检查磁盘、内存、容器状态、健康状态和 HTTP 端口；告警返回 1 并写 alert.log |
+| scripts/report.sh | 每日生成默认日志报表 |
+| scripts/install-cron.sh | 幂等安装当前用户的巡检与每日报表任务 |
+| scripts/verify.sh | 七组分析与参数回归测试 |
+| Dockerfile / compose.yml | 非 root Nginx、绑定挂载、网络、健康检查与日志限制 |
+
+所有可执行脚本提供 --help。参数错误返回 2，运行失败返回 1，成功返回 0。`deploy.sh --log FILE` 可以指定输入，默认 data/logs/access.log；默认输入不存在时生成 10 万行样例。analyze.sh 的 --log 是必填参数。
+
+.env.example 是模板，密码和端口不写入脚本或镜像。APP_PASSWORD 当前为预留配置，本版不启用数据库或登录认证，不应误认为网页存在密码保护。WEB_PORT 必须为 1024—65535，容器监听端口与宿主端口都来自该值。已有 .env 缺失的新配置使用非端口默认值，不修改原文件。
+
+## 设计选择
+
+Shell 在宿主机完成分析和巡检，容器只展示结果；没有为可选数据库引入额外服务，因此无需 depends_on。Nginx 以 nginx 用户运行，PID 和临时文件放在 /tmp；容器丢弃 capabilities，并启用 no-new-privileges。
+
+挂载关系为：data/logs → /input-logs（只读原始日志）；out → /reports（只读展示）；conf → /etc/nginx/templates（只读配置模板）。页面写在镜像内，密码文件不会进入构建上下文。容器运行日志写入标准输出，Docker 按 10MB × 3 文件限制大小；原始日志和报表保留在宿主目录，删容器不丢数据。不要使用 down -v 删除其他项目的数据卷。
+
+Dockerfile 的 WEB_PORT 构建参数必须从 .env 传入，建议始终用 Compose 构建。仅运行 docker build 时需要显式传入 `--build-arg WEB_PORT=...`。
+
+部署失败时：首次部署撤销本次容器和网络；已有服务恢复旧镜像和原有运行状态，并还原报告；有上次成功配置时也恢复 Nginx 模板。失败信息保存在 out/deploy.log。部署锁位于 out/.deploy.lock，意外断电遗留锁时，先确认没有部署进程再移除空锁目录。项目不会执行 Docker 系统清理或删除原始日志。
+
+## 定时任务
+
+在具有 Docker 权限的账户下运行；此虚拟机使用 root cron：
+
+```bash
+sudo bash ./scripts/install-cron.sh
+sudo crontab -l
+```
+
+每 5 分钟巡检，每天服务器本地时间 01:00 出报告。模板使用绝对路径并明确 PATH。重复安装替换本项目区块，保留其他任务。当前虚拟机使用 UTC，因此 01:00 UTC 对应北京时间 09:00。记录分别位于 out/cron-check.log、out/cron-report.log，异常另记 out/alert.log。
+
+## 分析口径
+
+支持未压缩的 nginx/Apache common、combined 日志。六类统计是总请求、独立 IP、TOP N URL、状态码分布、5xx 明细与日期小时趋势。URL 包含查询串；IP 按首字段字符串去重；小时采用日志本地时间，不进行时区转换。空行忽略；格式错误时拒绝本次分析并保留旧报表；空文件产生零值报告。不支持 .gz、JSON 或自定义字段格式，分析前建议复制稳定日志。
+
+CSV 使用 UTF-8 BOM 与 CRLF，便于 Excel 识别。网页读取 CSV 时使用文本节点展示 URL。
+
+## 测试和现场演示
+
+```bash
+bash ./scripts/verify.sh
+sudo docker compose config --quiet
+sudo docker compose ps
+sudo docker compose exec -T web whoami
+curl -f http://127.0.0.1:8080/healthz
+```
+
+以上 curl 的端口需与你的 .env 一致。合成样例预期：总请求 100000、独立 IP 1000；200 为 85000；404、500、502 各 5000；5xx 合计 10000。手工核对可使用 wc -l、首字段去重以及 grep 状态码。
+
+停容器演练：执行 `sudo docker compose stop web`，再运行 check.sh，应该返回 1 并留下告警；之后执行 `sudo docker compose start web`，等待 healthy 再巡检。要区分主动 stop 与进程异常退出：unless-stopped 不会替你启动主动停止的容器。
+
+回滚演练：已有健康服务时，将格式错误的测试日志传给 `deploy.sh --log`；分析失败后，应返回 1，旧服务恢复健康，原有报表不变。测试完确认网页可访问。
+
+正式答辩需保留真实 Git 协作记录、截图和分工表，当前包不虚构历史或组员贡献。
+
+## 分工表
+
+成员已确认，学号和职责由各位据实补充。
+
+| 姓名 | 班级 | 学号 | 角色与模块 | 实际贡献及提交 |
+| --- | --- | --- | --- | --- |
+| 周浴 | 统计2401 | 待填 | 待确认 | 待确认 |
+| 李雅琦 | 统计2401 | 待填 | 待确认 | 待确认 |
+| 李慧琪 | 统计2401 | 待填 | 待确认 | 待确认 |
+| 郑棋阳 | 信管2402 | 待填 | 待确认 | 待确认 |
+
+## 可重复验收记录
+
+仅分析验收：`bash scripts/acceptance.sh --local`。
+已部署的 Ubuntu 完整检查：先 `sudo -v`，再 `bash scripts/acceptance.sh`。
+输出位于 out/acceptance-日期-进程号，含 checks.log、results.csv、sample-report。
+可用 --out DIR 指定新目录；已有验收目录不覆盖；--help 查看边界。
+脚本不停止或重建服务；故障注入、重启持久化、失败回滚、cron 真正执行、Excel 和团队答辩仍需各自记录。
+
+本项目于 2026-11-21 建立的首个 Git 基线由 Codex 工具辅助整理，不代表四位成员此前的个人贡献；后续由实际参与者提交自己的改动与复验结果。

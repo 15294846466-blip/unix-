@@ -1,0 +1,20 @@
+logops 部署版
+
+请完整解压后运行，微信手机端不能执行 Shell 项目。
+
+Ubuntu 22.04：准备 Docker 24 与 Compose v2，进入项目目录。
+  bash init.sh
+  sudo -v
+  bash deploy.sh
+  bash check.sh
+
+浏览器访问 http://服务器IP:8080/，端口以 .env 为准。
+Windows 10/11：使用 WSL 2 + Ubuntu 22.04，准备可用 Docker 环境。
+  双击 deploy-windows.cmd 部署，或在 Ubuntu 终端运行上述命令。
+  默认发行版 Ubuntu-22.04，其他名称用 run-windows.ps1 -Distro 指定。
+  完整环境准备与限制见 README.md。
+
+仅做本地分析：bash run.sh；Windows 双击 run-windows.cmd。
+安装环境和首次拉取镜像需要联网；准备好镜像后可断网运行。
+.env 不随分享包发送，第一次运行单独生成；请不要共享本机密码。
+真实部署测试记录另附，不将合成日志当作真实访问流量。

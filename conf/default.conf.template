@@ -1,0 +1,19 @@
+server {
+    listen ${WEB_PORT};
+    server_name _;
+    charset utf-8;
+    root /usr/share/nginx/html;
+    index index.html;
+    location = /healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 'ok\n';
+    }
+    location /reports/ {
+        alias /reports/;
+        autoindex off;
+        add_header Cache-Control 'no-store';
+        location ~ /\. { deny all; }
+    }
+    location / { try_files $uri $uri/ =404; }
+}

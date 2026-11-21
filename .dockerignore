@@ -1,0 +1,7 @@
+.git
+.env
+data
+out
+work
+*.zip
+*.tar.gz

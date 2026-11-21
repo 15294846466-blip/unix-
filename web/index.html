@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>logops 日志分析报告</title>
+<style>
+body{font:16px/1.7 system-ui,sans-serif;background:#f5f7fa;color:#182b3a;margin:0}main{max-width:1000px;margin:auto;padding:48px 24px}h1{font-size:36px;margin-bottom:8px}p{color:#526575}a{color:#1266a8}nav{display:flex;gap:24px;flex-wrap:wrap;margin:24px 0}table{border-collapse:collapse;background:white;width:100%;margin:24px 0}th,td{text-align:left;border-bottom:1px solid #e1e6ec;padding:12px 16px}th{background:#e8eef4}#status{min-height:2em}.number{font-variant-numeric:tabular-nums;font-weight:700}
+</style>
+<main><h1>logops 日志分析报告</h1>
+<p>Shell 生成报告，Nginx 提供访问。下表读取本次生成的 CSV，刷新页面可查看最新结果。</p>
+<nav><a href="/reports/report.md">下载 Markdown 报告</a><a href="/reports/summary.csv">下载 CSV 数据</a><a href="/healthz">服务健康检查</a></nav>
+<p id="status">正在读取报告…</p>
+<table><thead><tr><th>指标类别</th><th>统计项目</th><th>请求数或数量</th></tr></thead><tbody id="rows"></tbody></table>
+<p>演示样例为合成访问日志。时间趋势采用日志中的本地时间。</p></main>
+<script>
+function parseCSV(text){const rows=[];let row=[],cell='',quoted=false;for(let i=0;i<text.length;i++){const c=text[i];if(c==='"'){if(quoted&&text[i+1]==='"'){cell+='"';i++;}else quoted=!quoted;}else if(c===','&&!quoted){row.push(cell);cell='';}else if(c==='\n'&&!quoted){row.push(cell.replace(/\r$/,''));rows.push(row);row=[];cell='';}else cell+=c;}if(cell||row.length){row.push(cell);rows.push(row);}return rows;}
+const names={overview:'总体指标',top_url:'热门页面',status:'状态码', '5xx_detail':'5xx 明细',hourly:'每小时请求'};
+const items={total_requests:'总请求数',unique_ips:'独立 IP 数','5xx_total':'5xx 总数'};
+fetch('/reports/summary.csv',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.text();}).then(text=>{const rows=parseCSV(text.replace(/^\uFEFF/,''));const target=document.getElementById('rows');for(const r of rows.slice(1)){if(r.length!==3)continue;const tr=document.createElement('tr');for(const value of [names[r[0]]||r[0],items[r[1]]||r[1],r[2]]){const td=document.createElement('td');td.textContent=value;tr.append(td);}tr.lastChild.className='number';target.append(tr);}document.getElementById('status').textContent='报告已加载。';}).catch(e=>{document.getElementById('status').textContent='暂时无法读取报告，请执行 deploy.sh 或 analyze.sh。'+e.message;});
+</script></html>

@@ -1,0 +1,4 @@
+# Substitute the actual absolute project directory; use scripts/install-cron.sh.
+# Linux server local time is used. This VM is UTC, unless configured otherwise.
+# Check every 5 minutes; report daily at 01:00 server local time.
+# On hosts requiring sudo Docker, install this under root crontab.
