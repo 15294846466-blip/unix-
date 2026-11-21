@@ -98,10 +98,13 @@ for expected in 'overview,total_requests,100000' 'overview,unique_ips,1000' 'ove
 done
 ok '10 万行分析及样例生成幂等'
 (umask 077; bash "$project/analyze.sh" --log "$project/data/logs/access.log" --out "$tmp/restricted") > /dev/null
+file_mode() {
+  if [[ $(uname -s) == Darwin ]]; then stat -f '%Lp' "$1"; else stat -c '%a' -- "$1"; fi
+}
 for name in report.md summary.csv; do
-  permissions=$(ls -l "$tmp/restricted/$name" | awk '{print substr($1,1,10)}')
-  [[ "$permissions" == '-rw-r--r--' ]] || fail "严格 umask 下的报表不可供非 root 展示: $name"
+  permissions=$(file_mode "$tmp/restricted/$name")
+  [[ "$permissions" == 644 ]] || fail "严格 umask 下的报表不可供非 root 展示: $name"
 done
-[[ $(ls -l "$project/.env" | awk '{print substr($1,1,10)}') == '-rw-------' ]] || fail '.env 不再是私有权限'
+[[ $(file_mode "$project/.env") == 600 ]] || fail '.env 不再是私有权限'
 ok 'umask 077 下报告可供展示，.env 仍为私有权限'
 printf '\n全部 %s 组自检通过。\n' "$passed"
