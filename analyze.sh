@@ -32,7 +32,7 @@ done
 [[ "$TOP" =~ ^[1-9][0-9]*$ && ${#TOP} -le 5 ]] || fail_arg '--top 需要 1 至 10000 的整数'
 [[ "$TOP" -le 10000 ]] || fail_arg '--top 最大为 10000'
 [[ -f "$LOG" && -r "$LOG" ]] || fail "日志不存在、不是普通文件或不可读: $LOG"
-for c in awk sort mktemp mv date; do
+for c in awk sort mktemp mv date chmod; do
   command -v "$c" >/dev/null 2>&1 || fail "缺少依赖: $c"
 done
 mkdir -p -- "$OUT"
@@ -112,6 +112,9 @@ IFS=$'\t' read -r total unique five < "$tmp/totals"
   FILENAME==ARGV[4] { printf "hourly,%s,%s\r\n",csv($1),$2 }
   ' "$tmp/top" "$tmp/status_sorted" "$tmp/error_sorted" "$tmp/hour_sorted"
 } > "$tmp/summary.csv"
+# Reports are published through the read-only Web mount. Set their public-read
+# mode explicitly; the private input and .env keep their existing permissions.
+chmod 644 "$tmp/report.md" "$tmp/summary.csv"
 mv -f -- "$tmp/report.md" "$OUT/report.md"
 mv -f -- "$tmp/summary.csv" "$OUT/summary.csv"
 printf '分析完成：请求 %s，独立 IP %s，5xx %s\n报告: %s/report.md\nCSV: %s/summary.csv\n' "$total" "$unique" "$five" "$OUT" "$OUT"

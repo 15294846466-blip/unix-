@@ -29,6 +29,16 @@ else
   log '本地分析模式，跳过 Docker 与 Compose 检查'
 fi
 mkdir -p "$ROOT/data/logs" "$ROOT/out" "$ROOT/conf"
+if [[ "$local_mode" -eq 0 ]]; then
+  # These two templates and the published report directory must be readable by
+  # the non-root container even when the checkout was created with umask 077.
+  # Do not widen .env or input-log permissions.
+  chmod 755 "$ROOT/conf" "$ROOT/out"
+  for config in nginx.conf default.conf.template; do
+    [[ -f "$ROOT/conf/$config" ]] || fail "缺少配置: conf/$config"
+    chmod 644 "$ROOT/conf/$config"
+  done
+fi
 if [[ -e "$ROOT/.env" || -L "$ROOT/.env" ]]; then
   log '.env 已存在，跳过'
 else

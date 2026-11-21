@@ -97,4 +97,11 @@ for expected in 'overview,total_requests,100000' 'overview,unique_ips,1000' 'ove
   grep -q "^$expected" "$tmp/large/summary.csv" || fail "10 万行样例不匹配: $expected"
 done
 ok '10 万行分析及样例生成幂等'
+(umask 077; bash "$project/analyze.sh" --log "$project/data/logs/access.log" --out "$tmp/restricted") > /dev/null
+for name in report.md summary.csv; do
+  permissions=$(ls -l "$tmp/restricted/$name" | awk '{print substr($1,1,10)}')
+  [[ "$permissions" == '-rw-r--r--' ]] || fail "严格 umask 下的报表不可供非 root 展示: $name"
+done
+[[ $(ls -l "$project/.env" | awk '{print substr($1,1,10)}') == '-rw-------' ]] || fail '.env 不再是私有权限'
+ok 'umask 077 下报告可供展示，.env 仍为私有权限'
 printf '\n全部 %s 组自检通过。\n' "$passed"

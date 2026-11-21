@@ -36,7 +36,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\run-windows.ps1 -Actio
 | check.sh | 检查磁盘、内存、容器状态、健康状态和 HTTP 端口；告警返回 1 并写 alert.log |
 | scripts/report.sh | 每日生成默认日志报表 |
 | scripts/install-cron.sh | 幂等安装当前用户的巡检与每日报表任务 |
-| scripts/verify.sh | 七组分析与参数回归测试 |
+| scripts/verify.sh | 八组分析与参数回归测试 |
 | Dockerfile / compose.yml | 非 root Nginx、绑定挂载、网络、健康检查与日志限制 |
 
 所有可执行脚本提供 --help。参数错误返回 2，运行失败返回 1，成功返回 0。`deploy.sh --log FILE` 可以指定输入，默认 data/logs/access.log；默认输入不存在时生成 10 万行样例。analyze.sh 的 --log 是必填参数。
@@ -108,3 +108,7 @@ curl -f http://127.0.0.1:8080/healthz
 脚本不停止或重建服务；故障注入、重启持久化、失败回滚、cron 真正执行、Excel 和团队答辩仍需各自记录。
 
 本项目于 2026-11-21 建立的首个 Git 基线由 Codex 工具辅助整理，不代表四位成员此前的个人贡献；后续由实际参与者提交自己的改动与复验结果。
+
+## 严格文件权限环境
+
+完整初始化会将两个公开 Nginx 配置文件设为 0644、conf 与 out 目录设为 0755；生成的 Markdown/CSV 报告明确设为 0644，避免 umask 077 导致非 root 容器无法读取。仅分析初始化不调整 conf/out 目录权限。.env 保持 0600，原始日志的权限不会因此扩大。新增回归覆盖严格 umask 下的报表权限。
