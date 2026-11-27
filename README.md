@@ -2,6 +2,21 @@
 
 本项目将访问日志分析、报表展示、容器部署和巡检串成一个可重复执行的流程。运行时只使用 Bash、常见 Linux 工具、Docker 与 Compose；网页不依赖在线脚本或服务。
 
+## GitHub 仓库与小组协作
+
+仓库地址：https://github.com/15294846466-blip/unix-
+
+首次获取源码：
+
+```bash
+git clone https://github.com/15294846466-blip/unix-.git logops
+cd logops
+```
+
+然后按下方三条启动命令运行。Git 不包含 `.env`、原始日志和运行报表；默认样例不存在时，部署脚本会生成合成测试数据。
+仅分析可执行 `bash run.sh`。组员分支、提交、复验和合并步骤见 [小组协作说明](docs/小组协作说明.md)。
+仓库上传保留已有真实的工具辅助提交；每位成员的贡献应来自本人后续实际完成并验证的工作。
+
 ## 环境与启动
 
 完整部署环境为 Ubuntu 22.04、Docker 24、Compose v2。Windows 10/11 使用 WSL 2 的 Ubuntu，或在 Linux 虚拟机中运行；macOS 可以运行本地分析，完整 Linux 巡检请在虚拟机中运行。安装 Docker 的官方说明：https://docs.docker.com/engine/install/ubuntu/ 。首次构建需要预先准备 nginx:1.28-alpine 基础镜像；断网答辩前提前构建镜像。项目同时兼容该基础镜像提供的 arm64 与 amd64 平台，Windows 尚需实机验证。
