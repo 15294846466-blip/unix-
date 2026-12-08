@@ -1,0 +1,8 @@
+check,status
+repeat-initialization,PASS
+configuration-unchanged,PASS
+analysis-regression,PASS
+generate-100000-sample,PASS
+analyze-sample,PASS
+independent-sample-counts,PASS
+docker-http-mounts,SKIP_LOCAL_MODE
