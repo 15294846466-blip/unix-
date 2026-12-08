@@ -1,0 +1,2 @@
+NAME           IMAGE                                    COMMAND                  SERVICE   CREATED          STATUS                    PORTS
+logops-web-1   logops-web:release-20261208033812-4080   "/docker-entrypoint.…"   web       12 seconds ago   Up 10 seconds (healthy)   80/tcp, 0.0.0.0:8080->8080/tcp

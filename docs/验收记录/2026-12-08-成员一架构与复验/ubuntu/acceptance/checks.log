@@ -1,0 +1,56 @@
+Logops acceptance 2026-12-08T03:38:22+0000
+Platform: Linux 5.15.0-204-generic aarch64
+Mode: 0
+[2026-12-08 03:38:22] .env 已存在，跳过
+[2026-12-08 03:38:22] 初始化完成
+
+CHECK repeat-initialization
+[2026-12-08 03:38:22] .env 已存在，跳过
+[2026-12-08 03:38:22] 初始化完成
+
+CHECK configuration-unchanged
+
+CHECK analysis-regression
+PASS 初始化幂等、随机密码、中文和空格路径
+PASS 帮助、缺参、非法参数、缺失文件退出码
+PASS 六类指标、跨日期小时、TOP 截取与排序、common/combined、空行
+PASS CSV 对包含逗号的 URL 正确引用
+PASS 格式错误返回 1，原有报表不变
+PASS 空日志生成零值报表
+PASS 10 万行分析及样例生成幂等
+PASS umask 077 下报告可供展示，.env 仍为私有权限
+
+全部 8 组自检通过。
+
+CHECK generate-100000-sample
+已生成 100000 行合成日志: /tmp/logops-acceptance.7CrScZ/sample/data/logs/access.log
+
+CHECK analyze-sample
+分析完成：请求 100000，独立 IP 1000，5xx 10000
+报告: /tmp/logops-member1-20261208.7Bgm95/acceptance/sample-report/report.md
+CSV: /tmp/logops-member1-20261208.7Bgm95/acceptance/sample-report/summary.csv
+
+CHECK independent-sample-counts
+All seven expected sample counts match.
+
+CHECK compose-config
+
+CHECK live-inspection
+[2026-12-08 03:38:25+0000] OK disk=63% memory=10% web=healthy port=8080
+
+CHECK nonroot-user
+Container user: nginx
+
+CHECK image-below-300MB
+Image bytes: 61437992
+
+CHECK readonly-bind-mounts
+/home/clancy/logops/data/logs	/input-logs	false
+/home/clancy/logops/out	/reports	false
+/home/clancy/logops/conf	/etc/nginx/templates	false
+
+
+CHECK published-csv
+
+SUMMARY passed=12 failed=0
+Manual checks: stop/restore, restart persistence, rollback, cron, clean deployment timing, Excel, Windows and group answers remain separate.

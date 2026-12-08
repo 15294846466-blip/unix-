@@ -1,0 +1,17 @@
+.env.example: OK
+Dockerfile: OK
+analyze.sh: OK
+check.sh: OK
+compose.yml: OK
+conf/default.conf.template: OK
+conf/nginx.conf: OK
+deploy.sh: OK
+init.sh: OK
+run.sh: OK
+scripts/acceptance.sh: OK
+scripts/common.sh: OK
+scripts/generate-sample.sh: OK
+scripts/install-cron.sh: OK
+scripts/report.sh: OK
+scripts/verify.sh: OK
+web/index.html: OK
