@@ -5,3 +5,6 @@
 *.cmd text eol=crlf
 *.md text eol=lf
 *.example text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+docs/验收记录/**/*.csv -text
