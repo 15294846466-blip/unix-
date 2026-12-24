@@ -17,6 +17,8 @@ cd logops
 仅分析可执行 `bash run.sh`。组员分支、提交、复验和合并步骤见 [小组协作说明](docs/小组协作说明.md)。
 仓库上传保留已有真实的工具辅助提交；每位成员的贡献应来自本人后续实际完成并验证的工作。
 
+成员一的准备材料见 [架构与设计取舍](docs/成员一/架构与设计取舍.md)、[跨平台差异与验证状态](docs/成员一/跨平台差异与验证状态.md) 和 [执行总纲修正说明](docs/成员一/执行总纲修正说明.md)。
+
 ## 环境与启动
 
 完整部署环境为 Ubuntu 22.04、Docker 24、Compose v2。Windows 10/11 使用 WSL 2 的 Ubuntu，或在 Linux 虚拟机中运行；macOS 可以运行本地分析，完整 Linux 巡检请在虚拟机中运行。安装 Docker 的官方说明：https://docs.docker.com/engine/install/ubuntu/ 。首次构建需要预先准备 nginx:1.28-alpine 基础镜像；断网答辩前提前构建镜像。项目同时兼容该基础镜像提供的 arm64 与 amd64 平台，Windows 尚需实机验证。

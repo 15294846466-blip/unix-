@@ -1,0 +1,13 @@
+check,status
+repeat-initialization,PASS
+configuration-unchanged,PASS
+analysis-regression,PASS
+generate-100000-sample,PASS
+analyze-sample,PASS
+independent-sample-counts,PASS
+compose-config,PASS
+live-inspection,PASS
+nonroot-user,PASS
+image-below-300MB,PASS
+readonly-bind-mounts,PASS
+published-csv,PASS

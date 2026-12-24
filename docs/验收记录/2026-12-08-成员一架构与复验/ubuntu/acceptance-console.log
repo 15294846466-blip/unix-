@@ -1,0 +1,16 @@
+PASS repeat-initialization
+PASS configuration-unchanged
+PASS analysis-regression
+PASS generate-100000-sample
+PASS analyze-sample
+PASS independent-sample-counts
+PASS compose-config
+PASS live-inspection
+PASS nonroot-user
+PASS image-below-300MB
+PASS readonly-bind-mounts
+PASS published-csv
+
+SUMMARY passed=12 failed=0
+Manual checks: stop/restore, restart persistence, rollback, cron, clean deployment timing, Excel, Windows and group answers remain separate.
+Evidence directory: /tmp/logops-member1-20261208.7Bgm95/acceptance
