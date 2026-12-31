@@ -15,8 +15,7 @@ while [[ $# -gt 0 ]]; do
 done
 bash "$ROOT/init.sh"
 load_env
-docker_init
-command -v curl >/dev/null || die 'curl is required.'
+deploy_preflight interactive
 if [[ ! -f "$LOG" && "$custom_log" -eq 0 ]]; then bash "$ROOT/scripts/generate-sample.sh"; fi
 [[ -f "$LOG" && -r "$LOG" ]] || die "Unreadable log: $LOG"
 mkdir "$ROOT/out/.deploy.lock" 2>/dev/null || die 'A deployment is already active (out/.deploy.lock).'

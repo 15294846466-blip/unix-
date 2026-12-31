@@ -28,7 +28,7 @@ function Invoke-ProjectScript {
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 switch ($Action) {
-    'Deploy' { Invoke-ProjectScript -Script 'deploy.sh' -ScriptArgs @() }
+    'Deploy' { Invoke-ProjectScript -Script 'start.sh' -ScriptArgs @() }
     'Check' { Invoke-ProjectScript -Script 'check.sh' -ScriptArgs @() }
     'Init' { Invoke-ProjectScript -Script 'init.sh' -ScriptArgs @('--local') }
     'Sample' { Invoke-ProjectScript -Script 'scripts/generate-sample.sh' -ScriptArgs @('--lines', "$Lines") }

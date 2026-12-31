@@ -2,6 +2,25 @@
 
 本项目将访问日志分析、报表展示、容器部署和巡检串成一个可重复执行的流程。运行时只使用 Bash、常见 Linux 工具、Docker 与 Compose；网页不依赖在线脚本或服务。
 
+## 下载后启动
+
+完整解压到自己可写、允许执行文件的目录，保留隐藏文件 `.env.example`。在老师指定的 Ubuntu 服务器终端进入包含 `start.sh` 的目录，确认本组获准部署后运行
+
+```bash
+bash start.sh
+```
+
+该命令恢复本项目入口脚本的属主执行权限，调用 `deploy.sh` 完成初始化、部署和分析，再执行 `check.sh`。同目录再次运行会重新部署本组服务。默认端口 8080，浏览器用老师公布的地址。脚本不安装软件、不修改用户组或 sudo 策略，也不会自动写入定时任务。
+
+| 使用场景 | 命令 | 行为 |
+| --- | --- | --- |
+| 上台前只检查 | `bash start.sh --check` | 检查依赖、当前 Docker 访问、同名容器和端口；不创建配置或启动服务 |
+| 按六步演示 | `bash start.sh --prepare` | 恢复执行位并预检，必要时在终端请求已有的 sudo 授权。接着按要求手动初始化两次、分析、部署、巡检和验挂载 |
+| 仅本地分析 | `bash start.sh --local` | macOS 或 Linux 可用，无需 Docker，生成 out/report.md 与 out/summary.csv |
+| 另行启用定时任务 | `bash start.sh --cron` | 须获管理员同意，并使用可直接访问 Docker 的账号。详见下文 |
+
+要展示 Git 历史，请从仓库 clone。GitHub 的下载 ZIP 不含 .git。完整部署需要已有 Bash、Linux 常用工具、curl、Docker Engine 和 Compose v2，以及可用的构建缓存或可拉取基础镜像的网络。若提示权限不足、同名项目或端口冲突，请先由老师核实。禁止用共享管理员密码或更改套接字权限来解决。
+
 ## GitHub 仓库与小组协作
 
 仓库地址：https://github.com/15294846466-blip/unix-
@@ -13,7 +32,7 @@ git clone https://github.com/15294846466-blip/unix-.git logops
 cd logops
 ```
 
-然后按下方三条启动命令运行。Git 不包含 `.env`、原始日志和运行报表；默认样例不存在时，部署脚本会生成合成测试数据。
+进入目录后运行 `bash start.sh`，或按下方三条命令分步运行。Git 不包含 `.env`、原始日志和运行报表；默认样例不存在时，部署脚本会生成合成测试数据。
 仅分析可执行 `bash run.sh`。组员分支、提交、复验和合并步骤见 [小组协作说明](docs/小组协作说明.md)。
 仓库上传保留已有真实的工具辅助提交；每位成员的贡献应来自本人后续实际完成并验证的工作。
 
@@ -21,7 +40,7 @@ cd logops
 
 ## 环境与启动
 
-完整部署环境为 Ubuntu 22.04、Docker 24、Compose v2。Windows 10/11 使用 WSL 2 的 Ubuntu，或在 Linux 虚拟机中运行；macOS 可以运行本地分析，完整 Linux 巡检请在虚拟机中运行。安装 Docker 的官方说明：https://docs.docker.com/engine/install/ubuntu/ 。首次构建需要预先准备 nginx:1.28-alpine 基础镜像；断网答辩前提前构建镜像。项目同时兼容该基础镜像提供的 arm64 与 amd64 平台，Windows 尚需实机验证。
+完整部署环境为 Ubuntu 22.04、Docker 24、Compose v2。Windows 10/11 使用 WSL 2 的 Ubuntu，或在 Linux 虚拟机中运行；macOS 可以运行本地分析，完整 Linux 巡检请在虚拟机中运行。安装 Docker 的官方说明：https://docs.docker.com/engine/install/ubuntu/ 。首次构建需要预先准备 nginx:1.28-alpine 基础镜像；断网答辩前提前构建镜像。项目同时兼容该基础镜像提供的 arm64 与 amd64 平台，Windows 11 + WSL2 的历史复验见 docs/验收记录，新入口尚未在 Windows 上复测。
 
 在本目录运行：
 
@@ -31,7 +50,7 @@ bash ./deploy.sh
 bash ./check.sh
 ```
 
-如果当前用户没有 Docker 权限，先运行 `sudo -v`；脚本会在普通 Docker 不可用时使用已授权的 `sudo -n docker`。本项目不自动将用户加入 docker 组。Docker 未安装时，`init.sh` 明确报错；仅做分析可运行 `bash init.sh --local` 与 `bash run.sh`。
+交互部署优先使用当前账号。只有老师允许且账号已获 sudo 权限时，才在终端完成系统提示的验证。无权限请按 Ctrl+C，联系管理员。本项目不自动将用户加入 docker 组。Docker 未安装时，`init.sh` 明确报错；仅做分析可运行 `bash init.sh --local` 与 `bash run.sh`。
 
 默认访问地址为 `http://服务器IP:8080/`，实际端口读取 `.env` 中的 WEB_PORT。可下载 `/reports/report.md` 和 `/reports/summary.csv`，健康检查为 `/healthz`。页面直接读取 CSV 展示六类统计结果。
 
@@ -72,14 +91,16 @@ Dockerfile 的 WEB_PORT 构建参数必须从 .env 传入，建议始终用 Comp
 
 ## 定时任务
 
-在具有 Docker 权限的账户下运行；此虚拟机使用 root cron：
+共享服务器先征求管理员同意。默认启动不写入 cron。确需定时任务时，请在部署成功后使用已有 Docker 访问权限的账号执行
 
 ```bash
-sudo bash ./scripts/install-cron.sh
-sudo crontab -l
+bash start.sh --cron
+crontab -l
 ```
 
-每 5 分钟巡检，每天服务器本地时间 01:00 出报告。模板使用绝对路径并明确 PATH。重复安装替换本项目区块，保留其他任务。当前虚拟机使用 UTC，因此 01:00 UTC 对应北京时间 09:00。记录分别位于 out/cron-check.log、out/cron-report.log，异常另记 out/alert.log。
+每 5 分钟巡检一次，每天服务器本地时间 01:00 生成报告。使用绝对路径和明确的 PATH。重复运行只更新当前目录对应的 LOGOPS 区块。读表出错、其他目录已有同名任务、未检测到 cron 进程或精简环境无法直接访问 Docker 时会停止。终端临时 sudo 验证不会自动传给定时任务。不要让 root 定时执行学生可修改的脚本。
+
+回读任务表只能确认已写入。等到触发时间后，分别核对 `out/cron-check.log`、`out/cron-report.log` 和异常记录 `out/alert.log` 的时间与内容。
 
 ## 分析口径
 
@@ -119,7 +140,7 @@ curl -f http://127.0.0.1:8080/healthz
 ## 可重复验收记录
 
 仅分析验收：`bash scripts/acceptance.sh --local`。
-已部署的 Ubuntu 完整检查：先 `sudo -v`，再 `bash scripts/acceptance.sh`。
+已部署的 Ubuntu 完整检查：请使用能访问 Docker 的终端运行 `bash scripts/acceptance.sh`。
 输出位于 out/acceptance-日期-进程号，含 checks.log、results.csv、sample-report。
 可用 --out DIR 指定新目录；已有验收目录不覆盖；--help 查看边界。
 脚本不停止或重建服务；故障注入、重启持久化、失败回滚、cron 真正执行、Excel 和团队答辩仍需各自记录。
